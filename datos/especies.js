@@ -12,7 +12,7 @@ const ESPECIES = [
     registro: {
       fecha: "Marzo de 2026",
       lugar: "Güirá Oga, Puerto Iguazú, Misiones",
-      condicion: "Animal en un centro de conservación (no es un registro de vida silvestre)"
+      condicion: "Animal en cautiverio"
     },
 
     fotos: [
@@ -91,8 +91,11 @@ const ESPECIES = [
       }
     ],
 
-    observaciones: ["Territoriales, el macho se aproxima protegiendo a su hembra"],
-
+    observaciones: [],
+      {
+        texto: "Territoriales, el macho se aproxima imponente al acercarse un observador"
+          }
+  
     publicado: [
       {
         texto: "Clasificación: clase Mammalia, orden Cetartiodactyla, familia Camelidae. Fue descrito por Müller en 1776. Localmente también se lo conoce como luan.",
