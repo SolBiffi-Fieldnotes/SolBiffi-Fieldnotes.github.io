@@ -91,11 +91,18 @@ const ESPECIES = [
       }
     ],
 
-    observaciones: [],
+        observaciones: [
       {
-        texto: "Territoriales, el macho se aproxima imponente al acercarse un observador"
-          }
-  
+        texto: "El macho se aproximó con postura imponente cuando me acerqué."
+      }
+    ],
+
+    hipotesis: [
+      {
+        texto: "Interpretación: es una conducta territorial."
+      }
+    ],
+
     publicado: [
       {
         texto: "Clasificación: clase Mammalia, orden Cetartiodactyla, familia Camelidae. Fue descrito por Müller en 1776. Localmente también se lo conoce como luan.",
@@ -163,13 +170,20 @@ const ESPECIES = [
       }
     ],
 
-    observaciones: [],
+        observaciones: [
+      {
+        texto: "Los ojos conservan su color normal por lo que no es albinismo."
+      }
+    ],
 
     hipotesis: [
       {
-        texto: "Interpretación: el plumaje blanco corresponde a leucismo y no a albinismo, ya que sus ojos conservan su color normal.
-          Leucismo: alteración genética en melanocitos, Las aves que presentan esta aberración producen melanina de manera normal, pero el pigmento no se deposita en las células de las plumas, quedando blancas"
-      }
+        texto: "El leucismo es una ausencia hereditaria de células pigmentarias, total o parcial, que deja el plumaje blanco o pálido. A diferencia del albinismo, los ojos conservan su color normal.",
+        fuente: {
+          titulo: "British Trust for Ornithology: Plumage abnormalities, leucism",
+          url: "https://www.bto.org/our-science/projects/gbw/gardens-wildlife/garden-birds/behaviour/plumage/leucism"
+        }
+      },
     ],
 
     publicado: [
