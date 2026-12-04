@@ -91,8 +91,7 @@ const ESPECIES = [
       }
     ],
 
-    observaciones: [],
-    hipotesis: [],
+    observaciones: ["Territoriales, el macho se aproxima protegiendo a su hembra"],
 
     publicado: [
       {
