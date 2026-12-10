@@ -1,0 +1,273 @@
+/* ============================================================
+   Libreta de campo · estilos del modo edición
+   Usa los mismos colores de css/estilo.css (--musgo, --salvia, etc.)
+   ============================================================ */
+
+/* ---------- Capa libre (imágenes, stickers, cuadros de texto) ---------- */
+.seccion { position: relative; }
+
+.capa-libre {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  container-type: inline-size;
+}
+
+.obj {
+  position: absolute;
+  pointer-events: none;
+  line-height: 1.2;
+}
+.obj img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.35rem;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.obj-sticker .emoji {
+  display: block;
+  line-height: 1;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  user-select: none;
+}
+.obj-texto .cont {
+  padding: 0.2rem 0.35rem;
+  min-height: 1.5em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Modo edición ---------- */
+body.modo-edicion { padding-bottom: 9rem; }
+
+body.modo-edicion .obj {
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+body.modo-edicion .obj-texto .cont { cursor: text; touch-action: auto; }
+body.modo-edicion .obj:hover { outline: 1px dashed var(--tierra); outline-offset: 2px; }
+.obj.sel { outline: 2px solid var(--musgo); outline-offset: 2px; }
+
+.obj .h { display: none; position: absolute; }
+.obj.sel .h { display: block; }
+.h-res, .h-rot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--crema);
+  box-shadow: 0 0 0 1px var(--musgo);
+}
+.h-res { right: -10px; bottom: -10px; background: var(--musgo); cursor: nwse-resize; touch-action: none; }
+.h-rot { left: 50%; top: -32px; margin-left: -8px; background: var(--tierra); cursor: grab; touch-action: none; }
+.h-del, .h-mov {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--crema);
+  background: var(--musgo);
+  color: var(--crema);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 20px;
+  text-align: center;
+}
+.h-del { right: -14px; top: -14px; cursor: pointer; }
+.h-mov { left: -14px; top: -14px; cursor: move; touch-action: none; }
+
+/* Textos editables */
+body.modo-edicion [contenteditable="true"] { cursor: text; border-radius: 0.2rem; }
+body.modo-edicion [contenteditable="true"]:hover { outline: 1px dashed var(--salvia); outline-offset: 2px; }
+body.modo-edicion [contenteditable="true"]:focus {
+  outline: 2px solid var(--musgo);
+  outline-offset: 2px;
+  background: rgba(255, 255, 255, 0.45);
+}
+body.modo-edicion [contenteditable="true"]:empty::before {
+  content: attr(data-ph);
+  color: var(--azul);
+  opacity: 0.7;
+  font-style: italic;
+}
+.obj-texto .cont:empty::before { content: "Escribí acá"; opacity: 0.6; }
+
+/* Botones dentro de las fichas */
+.acciones { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.15rem 0 0.9rem; }
+.acciones button {
+  min-height: 34px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--salvia);
+  border-radius: 999px;
+  background: var(--crema);
+  color: var(--musgo);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.acciones button:hover { background: var(--salvia); }
+.acciones button.peligro { color: #8a3a2f; border-color: #b5483a; }
+.acciones-bloque { margin-bottom: 0.25rem; }
+.item { margin-bottom: 0.25rem; }
+.tarjeta-nueva { border-style: dashed; background: transparent; }
+.valor-registro { display: inline-block; min-width: 3rem; }
+
+/* ---------- Botón "Editar" (solo aparece si activaste ?editar) ---------- */
+.editor-activar {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 40;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 2px solid var(--tierra);
+  border-radius: 999px;
+  background: var(--musgo);
+  color: var(--crema);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(59, 58, 47, 0.3);
+}
+.editor-activar[hidden], .editor-barra[hidden] { display: none; }
+
+/* ---------- Barra de herramientas ---------- */
+.editor-barra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--papel);
+  border-top: 2px solid var(--tierra);
+  box-shadow: 0 -4px 14px rgba(59, 58, 47, 0.18);
+  font-size: 0.85rem;
+}
+.editor-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.editor-grupo + .editor-grupo { padding-left: 1rem; border-left: 1px solid var(--salvia); }
+
+.editor-barra button,
+.editor-barra select,
+.editor-modal button {
+  min-height: 36px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--salvia);
+  border-radius: 999px;
+  background: var(--crema);
+  color: var(--musgo);
+  font: inherit;
+  cursor: pointer;
+}
+.editor-barra button:hover:not(:disabled) { background: var(--salvia); }
+.editor-barra button:disabled { opacity: 0.4; cursor: default; }
+.editor-barra button:focus-visible,
+.editor-barra select:focus-visible,
+.editor-activar:focus-visible,
+.acciones button:focus-visible {
+  outline: 3px solid var(--tierra);
+  outline-offset: 2px;
+}
+.fmt-b { font-weight: 700; }
+.fmt-i { font-style: italic; }
+.fmt-u { text-decoration: underline; }
+
+.editor-btn-fuerte,
+.editor-barra .editor-btn-fuerte {
+  background: var(--musgo);
+  border-color: var(--musgo);
+  color: var(--crema);
+}
+.editor-barra .editor-btn-fuerte:hover:not(:disabled) { background: var(--tierra); }
+
+.editor-estado {
+  flex: 1 1 14rem;
+  min-height: 1.2em;
+  color: var(--azul);
+  font-size: 0.8rem;
+}
+
+/* ---------- Ventanitas (colores y stickers) ---------- */
+.editor-pop-envoltorio { position: relative; display: inline-block; }
+.editor-pop {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 60;
+  padding: 0.6rem;
+  background: var(--papel);
+  border: 1px solid var(--tierra);
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 14px rgba(59, 58, 47, 0.25);
+}
+.editor-pop[hidden] { display: none; }
+
+.editor-paleta { display: grid; grid-template-columns: repeat(6, 28px); gap: 0.35rem; width: max-content; }
+.editor-barra .editor-paleta button.muestra {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--crema);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--tierra);
+}
+.editor-paleta input[type="color"] { grid-column: span 2; width: 100%; height: 28px; padding: 0; border: 0; background: none; }
+.editor-paleta .quitar-color { grid-column: span 4; font-size: 0.8rem; }
+
+.editor-stickers {
+  display: grid;
+  grid-template-columns: repeat(12, 2.2rem);
+  gap: 0.15rem;
+  width: max-content;
+  max-width: 92vw;
+}
+.editor-barra .editor-stickers button.sticker-op {
+  width: 2.2rem;
+  min-height: 2.2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.editor-barra .editor-stickers button.sticker-op:hover { background: var(--crema-oscuro); }
+.editor-nota { grid-column: 1 / -1; margin: 0.4rem 0 0; color: var(--azul); font-size: 0.8rem; }
+
+/* ---------- Ventana con instrucciones ---------- */
+.editor-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(59, 58, 47, 0.5);
+}
+.editor-modal-caja {
+  max-width: 30rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--papel);
+  border: 2px solid var(--tierra);
+  border-radius: 0.5rem;
+  color: var(--texto);
+}
+.editor-modal-caja h3 { margin-top: 0; color: var(--musgo); }
+.editor-modal-caja li { margin-bottom: 0.4rem; }
+
+@media (max-width: 700px) {
+  body.modo-edicion { padding-bottom: 14rem; }
+  .editor-grupo + .editor-grupo { padding-left: 0; border-left: 0; }
+  .editor-stickers { grid-template-columns: repeat(6, 2.4rem); }
+}
+
+@media print {
+  .editor-barra, .editor-activar, .editor-modal { display: none; }
+}
