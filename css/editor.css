@@ -271,3 +271,41 @@ body.modo-edicion [contenteditable="true"]:empty::before {
 @media print {
   .editor-barra, .editor-activar, .editor-modal { display: none; }
 }
+
+/* ---------- Elementos a los costados (solo compu) ---------- */
+.obj.lateral { display: none; }
+@media (min-width: 1100px) {
+  .obj.lateral { display: block; }
+}
+.obj-sticker.lateral .emoji { white-space: nowrap; }
+
+/* ---------- Cuadros de texto: tamaño de letra que escala con el cuadro ---------- */
+.obj-texto .cont { font-size: calc(var(--fs, 1) * 1rem); }
+.h-ancho {
+  right: -10px;
+  top: 50%;
+  width: 14px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 7px;
+  border: 2px solid var(--crema);
+  background: var(--tierra);
+  box-shadow: 0 0 0 1px var(--musgo);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+/* ---------- Pestañas ---------- */
+.zona-pestanas { margin-top: 1rem; }
+.seccion.con-pestanas > .en-desarrollo { display: none; }
+.chip-nueva { border-style: dashed; cursor: pointer; }
+.contenido-pestana { margin-top: 0.5rem; }
+.pbloque { margin: 0 0 1.25rem; }
+.ptitulo { margin: 1.5rem 0 0.5rem; color: var(--musgo); }
+.ptexto { max-width: 44rem; line-height: 1.7; overflow-wrap: anywhere; }
+.pgaleria { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.pgaleria.una { grid-template-columns: minmax(0, 40rem); }
+.pgaleria figure { margin: 0; }
+.pgaleria img { display: block; width: 100%; height: auto; border-radius: 0.5rem; }
+.pgaleria figcaption { margin-top: 0.35rem; font-size: 0.9rem; color: var(--azul); }
+.acciones-agregar { margin-top: 0.75rem; }
