@@ -145,6 +145,7 @@
     s = s || {};
     s.objetos = s.objetos || {};
     s.textos = s.textos || {};
+    s.pestanas = s.pestanas || {};
     return s;
   }
   function normalizarEspecie(e) {
@@ -372,6 +373,7 @@
   function sitioLimpio() {
     const s = clonar(estado.sitio);
     Object.keys(s.objetos).forEach(function (k) { if (!s.objetos[k].length) delete s.objetos[k]; });
+    Object.keys(s.pestanas).forEach(function (k) { if (!s.pestanas[k].length) delete s.pestanas[k]; });
     return s;
   }
   function generarJs() {
@@ -385,6 +387,9 @@
     ESPECIES.forEach(e => (e.fotos || []).forEach(f => u.add(f.archivo)));
     Object.keys(estado.sitio.objetos).forEach(k =>
       estado.sitio.objetos[k].forEach(o => { if (o.tipo === 'imagen') u.add(o.src); }));
+    Object.keys(estado.sitio.pestanas).forEach(k =>
+      estado.sitio.pestanas[k].forEach(t => (t.bloques || []).forEach(b =>
+        (b.fotos || []).forEach(f => u.add(f.archivo)))));
     return u;
   }
   async function exportar() {
@@ -776,11 +781,20 @@
   }
 
   /* ---------- Capa libre: imágenes, stickers y cuadros de texto ---------- */
+  const PESTANEABLES = ['cuaderno', 'paleontologia', 'portfolio', 'sobre-mi'];
+  function pestanasDe(sec) { return (estado.sitio.pestanas && estado.sitio.pestanas[sec]) || []; }
+
   function paginaActual() {
     const p = location.hash.replace('#', '').split('/');
     const sec = $$('.seccion').find(s => s.id === p[0]);
     const id = sec ? sec.id : 'inicio';
-    return { seccion: id, clave: (id === 'especies' && p[1]) ? 'especies/' + p[1] : id };
+    let sub = '';
+    if (id === 'especies' || id === 'territorio') sub = p[1] || '';
+    else if (PESTANEABLES.indexOf(id) !== -1) {
+      const tabs = pestanasDe(id);
+      sub = tabs.some(t => t.id === p[1]) ? p[1] : (tabs.length ? tabs[0].id : '');
+    }
+    return { seccion: id, sub: sub, clave: sub ? id + '/' + sub : id };
   }
   function listaActual(crear) {
     const k = paginaActual().clave;
@@ -790,13 +804,17 @@
   function buscarObjeto(id) { return listaActual().find(o => o.id === id); }
   function siguienteZ() { return listaActual().reduce((m, o) => Math.max(m, o.z || 1), 0) + 1; }
 
+  // Objetos "laterales": x es la distancia en px desde el centro de la columna, w es el ancho en px.
+  // Solo se ven en pantallas anchas (compu). Los demás usan % de la columna y se ven en todos lados.
   function aplicarGeometria(e, o) {
-    e.style.left = o.x + '%';
+    e.classList.toggle('lateral', !!o.lado);
+    e.style.left = o.lado ? 'calc(50% ' + (o.x < 0 ? '- ' + (-o.x) : '+ ' + o.x) + 'px)' : o.x + '%';
     e.style.top = o.y + 'px';
     e.style.zIndex = String(o.z || 1);
     e.style.transform = o.rot ? 'rotate(' + o.rot + 'deg)' : '';
-    if (o.tipo === 'sticker') e.style.fontSize = o.w + 'cqw';
-    else e.style.width = o.w + '%';
+    if (o.tipo === 'sticker') e.style.fontSize = o.w + (o.lado ? 'px' : 'cqw');
+    else e.style.width = o.w + (o.lado ? 'px' : '%');
+    if (o.tipo === 'texto') e.style.setProperty('--fs', String(o.fs || 1));
   }
 
   function crearObjeto(o) {
@@ -828,7 +846,10 @@
       del.setAttribute('aria-label', 'Borrar este elemento');
       del.addEventListener('click', function () { borrarObjeto(o.id); });
       e.append(del);
-      if (o.tipo === 'texto') { const m = el('span', 'h h-mov', '✥'); m.title = 'Mover'; e.append(m); }
+      if (o.tipo === 'texto') {
+        const m = el('span', 'h h-mov', '✥'); m.title = 'Mover'; e.append(m);
+        const a = el('span', 'h h-ancho'); a.title = 'Cambiar el ancho (el texto se acomoda)'; e.append(a);
+      }
       e.addEventListener('pointerdown', function (ev) {
         if (ev.button !== 0) return;
         const t = ev.target;
@@ -836,6 +857,7 @@
         if (t.closest('.h-del')) return;
         let modo = 'mover';
         if (t.closest('.h-res')) modo = 'tam';
+        else if (t.closest('.h-ancho')) modo = 'ancho';
         else if (t.closest('.h-rot')) modo = 'rot';
         else if (o.tipo === 'texto' && !t.closest('.h-mov')) return;   // clic dentro del texto: se edita
         ev.preventDefault();
@@ -850,16 +872,25 @@
     instantanea();
     const capa = e.parentElement;
     const r = capa.getBoundingClientRect();
-    const x0 = ev.clientX, y0 = ev.clientY, ox = o.x, oy = o.y, ow = o.w;
+    const x0 = ev.clientX, y0 = ev.clientY, ox = o.x, oy = o.y, ow = o.w, ofs = o.fs || 1;
     const rc = e.getBoundingClientRect();
     const cx = rc.left + rc.width / 2, cy = rc.top + rc.height / 2;
     function mover(m) {
       const dx = m.clientX - x0, dy = m.clientY - y0;
       if (modo === 'mover') {
-        o.x = redondear(Math.max(-5, Math.min(98, ox + dx / (r.width || 1) * 100)));
+        if (o.lado) {
+          const lim = window.innerWidth / 2;
+          o.x = redondear(Math.max(-lim, Math.min(lim - 20, ox + dx)));
+        } else {
+          o.x = redondear(Math.max(-5, Math.min(98, ox + dx / (r.width || 1) * 100)));
+        }
         o.y = redondear(Math.max(0, oy + dy));
-      } else if (modo === 'tam') {
-        o.w = redondear(Math.max(2, Math.min(100, ow + dx / (r.width || 1) * 100)));
+      } else if (modo === 'tam' || modo === 'ancho') {
+        o.w = o.lado
+          ? redondear(Math.max(20, Math.min(window.innerWidth, ow + dx)))
+          : redondear(Math.max(2, Math.min(100, ow + dx / (r.width || 1) * 100)));
+        // en un cuadro de texto, la esquina agranda también las letras
+        if (modo === 'tam' && o.tipo === 'texto') o.fs = Math.max(0.3, Math.round(ofs * (o.w / ow) * 100) / 100);
       } else {
         let a = Math.atan2(m.clientY - cy, m.clientX - cx) * 180 / Math.PI + 90;
         if (m.shiftKey) a = Math.round(a / 15) * 15;
@@ -912,6 +943,7 @@
 
   function refrescar() {
     if (typeof actualizar === 'function') actualizar();
+    renderPestanas();
     renderCapa();
   }
 
@@ -972,6 +1004,36 @@
     renderCapa();
     cambiado();
   }
+  const ANCHO_COMPU = 1100;   // desde este ancho de pantalla se ven los elementos laterales
+  function alternarLateral() {
+    const o = seleccionado && buscarObjeto(seleccionado);
+    const capa = $('.capa-libre');
+    if (!o || !capa) return;
+    const W = capa.getBoundingClientRect().width || 960;
+    if (!o.lado) {
+      const margen = (window.innerWidth - W) / 2;
+      if (window.innerWidth < ANCHO_COMPU || margen < 90) {
+        aviso('Para poner cosas a los costados abrí la página en una pantalla ancha (compu, con la ventana grande).');
+        return;
+      }
+      instantanea();
+      const wpx = Math.max(40, Math.min(o.w / 100 * W, margen - 30));
+      o.lado = true;
+      o.w = redondear(wpx);
+      o.x = redondear(-W / 2 - wpx - 12);       // queda pegado al borde izquierdo de la columna
+      aviso('Ahora está al costado (solo se ve en compu). Arrastralo donde quieras.');
+    } else {
+      instantanea();
+      const wpx = o.w;
+      o.w = redondear(Math.max(2, Math.min(100, wpx / W * 100)));
+      o.x = redondear(Math.max(0, Math.min(90, (o.x + W / 2) / W * 100)));
+      delete o.lado;
+      aviso('Volvió a la columna (se ve en compu y en celu).');
+    }
+    renderCapa();
+    cambiado();
+  }
+
   function descripcionImagen() {
     const o = seleccionado && buscarObjeto(seleccionado);
     if (!o || o.tipo !== 'imagen') return;
@@ -1023,6 +1085,179 @@
     }
   }
 
+  /* ---------- Pestañas dentro de las secciones ---------- */
+  function mover(lista, i, d) {
+    const j = i + d;
+    if (j < 0 || j >= lista.length) return;
+    const t = lista[i]; lista[i] = lista[j]; lista[j] = t;
+  }
+
+  function crearPestana(sec) {
+    const nombre = prompt('Nombre de la pestaña (por ejemplo "Mi balcón platense"):');
+    if (!nombre || !nombre.trim()) return;
+    instantanea();
+    if (!estado.sitio.pestanas[sec]) estado.sitio.pestanas[sec] = [];
+    const tabs = estado.sitio.pestanas[sec];
+    let id = slug(nombre), n = 2;
+    while (tabs.some(t => t.id === id)) id = slug(nombre) + '-' + (n++);
+    tabs.push({ id: id, titulo: nombre.trim(), bloques: [] });
+    cambiado();
+    location.hash = '#' + sec + '/' + id;
+  }
+
+  function figuraPestana(lista, foto) {
+    const fig = document.createElement('figure');
+    const im = document.createElement('img');
+    im.src = srcDe(foto.archivo);
+    im.alt = foto.descripcion || '';
+    im.loading = 'lazy';
+    fig.append(im, campo('figcaption', foto, 'descripcion', '', false, 'Descripción de la foto'));
+    if (editando) {
+      const ac = el('div', 'acciones');
+      ac.append(boton('Cambiar foto', 'Cambiar esta foto', function () {
+        elegirArchivos(false, async function (fs) {
+          try { const ruta = await procesarImagen(fs[0]); instantanea(); foto.archivo = ruta; cambiado(); refrescar(); }
+          catch (e) { aviso('No se pudo cargar la foto.'); }
+        });
+      }));
+      ac.append(boton('✕ Quitar foto', 'Quitar esta foto', function () {
+        instantanea();
+        const i = lista.indexOf(foto);
+        if (i >= 0) lista.splice(i, 1);
+        cambiado(); refrescar();
+      }));
+      fig.append(ac);
+    }
+    return fig;
+  }
+
+  function crearBloquePestana(tab, b, i) {
+    const w = el('div', 'pbloque pbloque-' + b.tipo);
+    if (b.tipo === 'titulo') {
+      w.append(campo('h3', b, 'texto', 'ptitulo', false, 'Título'));
+    } else if (b.tipo === 'texto') {
+      w.append(campo('div', b, 'texto', 'ptexto', true, 'Escribí acá…'));
+    } else {
+      b.fotos = b.fotos || [];
+      const g = el('div', 'pgaleria' + (b.fotos.length === 1 ? ' una' : ''));
+      b.fotos.forEach(f => g.append(figuraPestana(b.fotos, f)));
+      w.append(g);
+      if (editando) {
+        const ac = el('div', 'acciones');
+        ac.append(boton('+ Agregar foto', 'Agregar fotos a este bloque', function () {
+          elegirArchivos(true, async function (fs) {
+            try {
+              instantanea();
+              for (const f of fs) b.fotos.push({ archivo: await procesarImagen(f), descripcion: '' });
+              cambiado(); refrescar();
+            } catch (e) { aviso('No se pudo cargar la foto.'); }
+          });
+        }));
+        w.append(ac);
+      }
+    }
+    if (editando) {
+      const ac = el('div', 'acciones acciones-bloque');
+      ac.append(
+        boton('↑', 'Subir este bloque', function () { instantanea(); mover(tab.bloques, i, -1); cambiado(); refrescar(); }),
+        boton('↓', 'Bajar este bloque', function () { instantanea(); mover(tab.bloques, i, 1); cambiado(); refrescar(); }),
+        boton('✕ Quitar bloque', 'Quitar este bloque', function () {
+          instantanea(); tab.bloques.splice(i, 1); cambiado(); refrescar();
+        }, 'peligro')
+      );
+      w.append(ac);
+    }
+    return w;
+  }
+
+  function contenidoPestana(sec, tab, tabs) {
+    const cont = el('div', 'contenido-pestana');
+    tab.bloques = tab.bloques || [];
+    if (editando) {
+      const ac = el('div', 'acciones');
+      const i = tabs.indexOf(tab);
+      ac.append(
+        boton('Renombrar pestaña', 'Cambiar el nombre de esta pestaña', function () {
+          const t = prompt('Nuevo nombre:', tab.titulo);
+          if (!t || !t.trim()) return;
+          instantanea(); tab.titulo = t.trim(); cambiado(); refrescar();
+        }),
+        boton('◀', 'Mover la pestaña a la izquierda', function () { instantanea(); mover(tabs, i, -1); cambiado(); refrescar(); }),
+        boton('▶', 'Mover la pestaña a la derecha', function () { instantanea(); mover(tabs, i, 1); cambiado(); refrescar(); }),
+        boton('Eliminar pestaña', 'Eliminar esta pestaña y todo su contenido', function () {
+          if (!confirm('¿Eliminar la pestaña "' + tab.titulo + '" con todo lo que tiene? Podés deshacerlo con Ctrl+Z.')) return;
+          instantanea();
+          tabs.splice(i, 1);
+          delete estado.sitio.objetos[sec + '/' + tab.id];
+          cambiado();
+          location.hash = '#' + sec;
+          refrescar();
+        }, 'peligro')
+      );
+      cont.append(ac);
+    }
+    tab.bloques.forEach((b, i) => cont.append(crearBloquePestana(tab, b, i)));
+    if (editando) {
+      if (!tab.bloques.length) cont.append(el('p', 'vacio', 'Esta pestaña está vacía. Agregá un título, un texto o fotos con los botones de abajo.'));
+      const ac = el('div', 'acciones acciones-agregar');
+      const nuevo = function (b) {
+        return function () {
+          instantanea(); tab.bloques.push(b()); cambiado(); refrescar();
+          const eds = $$('.contenido-pestana .pbloque [contenteditable="true"]');
+          if (eds.length && b().tipo !== 'fotos') eds[eds.length - 1].focus();
+        };
+      };
+      ac.append(
+        boton('+ Título', 'Agregar un título', nuevo(() => ({ tipo: 'titulo', texto: '' }))),
+        boton('+ Texto', 'Agregar un texto', nuevo(() => ({ tipo: 'texto', texto: '' }))),
+        boton('+ Fotos', 'Agregar un bloque de fotos', function () {
+          elegirArchivos(true, async function (fs) {
+            try {
+              instantanea();
+              const fotos = [];
+              for (const f of fs) fotos.push({ archivo: await procesarImagen(f), descripcion: '' });
+              tab.bloques.push({ tipo: 'fotos', fotos: fotos });
+              cambiado(); refrescar();
+            } catch (e) { aviso('No se pudieron cargar las fotos.'); }
+          });
+        })
+      );
+      cont.append(ac);
+    }
+    return cont;
+  }
+
+  function renderPestanas() {
+    $$('.zona-pestanas').forEach(z => z.remove());
+    $$('.seccion').forEach(s => s.classList.remove('con-pestanas'));
+    const pg = paginaActual();
+    if (PESTANEABLES.indexOf(pg.seccion) === -1) return;
+    const tabs = pestanasDe(pg.seccion);
+    if (!tabs.length && !editando) return;
+    const sec = document.getElementById(pg.seccion);
+    if (tabs.length) sec.classList.add('con-pestanas');
+    const zona = el('div', 'zona-pestanas');
+    const nav = el('nav', 'chips');
+    nav.setAttribute('aria-label', 'Pestañas de esta sección');
+    tabs.forEach(function (t) {
+      const a = el('a', 'chip', t.titulo);
+      a.href = '#' + pg.seccion + '/' + t.id;
+      if (t.id === pg.sub) { a.classList.add('activo'); a.setAttribute('aria-current', 'page'); }
+      nav.append(a);
+    });
+    if (editando) {
+      const n = el('a', 'chip chip-nueva', '+ Pestaña');
+      n.href = '#' + pg.seccion;
+      n.addEventListener('click', function (ev) { ev.preventDefault(); crearPestana(pg.seccion); });
+      nav.append(n);
+    }
+    zona.append(nav);
+    const tab = tabs.find(t => t.id === pg.sub);
+    if (tab) zona.append(contenidoPestana(pg.seccion, tab, tabs));
+    else if (editando) zona.append(el('p', 'vacio', 'Todavía no hay pestañas en esta sección. Creá la primera con "+ Pestaña".'));
+    sec.append(zona);
+  }
+
   /* ---------- Formato de texto ---------- */
   function formato(fn, requiereSeleccion) {
     if (!editableActivo || !editableActivo.isConnected) {
@@ -1058,7 +1293,7 @@
       const nuevos = [];
       editableActivo.querySelectorAll('font[size="7"]').forEach(function (f) {
         const sp = document.createElement('span');
-        sp.style.fontSize = px + 'px';
+        sp.style.fontSize = editableActivo.closest('.obj-texto') ? (Math.round(px / 16 * 1000) / 1000) + 'em' : px + 'px';
         while (f.firstChild) sp.append(f.firstChild);
         f.replaceWith(sp);
         nuevos.push(sp);
@@ -1078,7 +1313,7 @@
   /* ---------- Barra de herramientas ---------- */
   let barra = null, btnActivar = null, estadoEl = null, popAbierto = null;
   const soloObjeto = [];     // botones que se habilitan con un objeto seleccionado
-  let btnAlt = null;
+  let btnAlt = null, btnLado = null;
   let tmrAviso = null;
 
   function marcarEstado(t) { if (estadoEl) estadoEl.textContent = t; }
@@ -1189,8 +1424,9 @@
     const bb = boton('⬇', 'Enviar al fondo', () => ordenarZ(false));
     const bd = boton('⧉', 'Duplicar', duplicarObjeto);
     btnAlt = boton('Alt', 'Descripción de la imagen (accesibilidad)', descripcionImagen);
+    btnLado = boton('↔ A los costados', 'Mover este elemento a los costados de la página (solo se ve en compu)', alternarLateral);
     const bx = boton('🗑', 'Borrar el elemento seleccionado', () => seleccionado && borrarObjeto(seleccionado));
-    [bf, bb, bd, btnAlt, bx].forEach(b => { soloObjeto.push(b); go.append(b); });
+    [bf, bb, bd, btnAlt, btnLado, bx].forEach(b => { soloObjeto.push(b); go.append(b); });
 
     // Archivo
     const ga = grupo('Guardar y publicar');
@@ -1215,6 +1451,7 @@
     const o = seleccionado && buscarObjeto(seleccionado);
     soloObjeto.forEach(b => { b.disabled = !o; });
     if (btnAlt) btnAlt.disabled = !(o && o.tipo === 'imagen');
+    if (btnLado) btnLado.textContent = o && o.lado ? '↔ A la columna' : '↔ A los costados';
     if (btnActivar) btnActivar.textContent = hayBorrador || leerBorrador() ? '✎ Editar (hay cambios sin publicar)' : '✎ Editar';
   }
 
@@ -1325,7 +1562,7 @@
     // Para todos: las fichas se dibujan con soporte de texto con formato
     window.mostrarFicha = mostrarFicha;
     window.mostrarLista = mostrarLista;
-    window.addEventListener('hashchange', renderCapa);
+    window.addEventListener('hashchange', function () { renderPestanas(); renderCapa(); });
 
     if (!permiso) { refrescar(); return; }
 
